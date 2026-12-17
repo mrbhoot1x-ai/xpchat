@@ -195,23 +195,31 @@ async function loadMessages() {
 
 function listenMessages() {
   chatChannel = db.channel("room-" + myRoom + "-" + Date.now())
-    .on("postgres_changes",{
-      event:"INSERT",
-      schema:"public",
-      table:"messages",
-      filter:"room_code=eq." + myRoom
-    },(payload)=>{
+
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "messages",
+      filter: "room_code=eq." + myRoom
+    }, (payload) => {
       showMessage(payload.new);
     })
-    .subscribe((status)=>{
-      if(status === "SUBSCRIBED") {
+
+    .on("postgres_changes", {
+      event: "DELETE",
+      schema: "public",
+      table: "messages"
+    }, (payload) => {
+      loadMessages();
+    })
+
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
         document.getElementById("chatStatus").textContent =
           "Live chat connected";
       }
     });
 }
-
-
 function setupPresence() {
   presenceChannel = db.channel("presence-" + myRoom);
 
