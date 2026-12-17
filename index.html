@@ -99,6 +99,7 @@ button:disabled{opacity:.5}
         <button onclick="toggleMenu()">⋮</button>
         <div class="menu-content" id="menuContent">
           <button onclick="showMembers()">Online Members</button>
+          <button onclick="clearChats()">Clear Chats</button>
           <button onclick="leaveRoom()">Leave Room</button>
         </div>
       </div>
@@ -343,6 +344,27 @@ if(presenceChannel) {
   document.getElementById("chatStatus").textContent = "";
   document.getElementById("homeStatus").textContent = "";
 }
+  async function clearChats() {
+  const confirmClear = confirm(
+    "Are you sure? This will delete all messages in this room for everyone."
+  );
+
+  if (!confirmClear) return;
+
+  const { error } = await db
+    .from("messages")
+    .delete()
+    .eq("room_code", myRoom);
+
+  if (error) {
+    alert("Chats clear nahi hue: " + error.message);
+    return;
+  }
+
+  document.getElementById("messages").innerHTML = "";
+
+  alert("Room ke chats clear ho gaye!");
+  }
 </script>
 
 </body>
