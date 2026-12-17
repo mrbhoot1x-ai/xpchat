@@ -132,7 +132,7 @@ const db = window.supabase.createClient(
 let myName = "";
 let myRoom = "";
 let chatChannel = null;
-
+let presenceChannel = null;
 async function connectRoom() {
   myName = document.getElementById("userName").value.trim();
   myRoom = document.getElementById("roomCode").value.trim();
@@ -167,7 +167,7 @@ async function connectRoom() {
 
   await loadMessages();
   listenMessages();
-
+setupPresence();
   btn.disabled = false;
 }
 
@@ -210,6 +210,46 @@ function listenMessages() {
     });
 }
 
+
+function setupPresence() {
+  presenceChannel = db.channel("presence-" + myRoom);
+
+  presenceChannel
+    .on("presence", { event: "join" }, ({ newPresences }) => {
+      newPresences.forEach(member => {
+        if (member.name !== myName) {
+          addNotice(member.name + " joined the room");
+        }
+      });
+    })
+    .on("presence", { event: "leave" }, ({ leftPresences }) => {
+      leftPresences.forEach(member => {
+        if (member.name !== myName) {
+          addNotice(member.name + " left the room");
+        }
+      });
+    })
+    .subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        await presenceChannel.track({
+          name: myName
+        });
+      }
+    });
+}
+
+function addNotice(message) {
+  const box = document.getElementById("messages");
+  const notice = document.createElement("p");
+
+  notice.className = "notice";
+  notice.textContent = message;
+
+  box.appendChild(notice);
+  box.scrollTop = box.scrollHeight;
+}
+  
+  
 function showMessage(msg) {
   const box = document.getElementById("messages");
   if(document.getElementById("msg-" + msg.id)) return;
@@ -264,16 +304,38 @@ function toggleMenu() {
     menu.style.display === "block" ? "none" : "block";
 }
 
-function showMembers() {
-  alert("Online member counting will be added in the next update.");
-}
 
+function showMembers() {
+  if (!presenceChannel) {
+    alert("Online members not available.");
+    return;
+  }
+
+  const members = presenceChannel.presenceState();
+
+  const allMembers = Object.values(members).flat();
+
+  const uniqueMembers = [
+    ...new Map(
+      allMembers.map(member => [member.name, member])
+    ).values()
+  ];
+
+  alert(
+    "Online Members (" + uniqueMembers.length + ")\n\n" +
+    uniqueMembers.map(member => member.name).join("\n")
+  );
+}
+  
 async function leaveRoom() {
   if(chatChannel) {
     await db.removeChannel(chatChannel);
     chatChannel = null;
   }
-
+if(presenceChannel) {
+  await db.removeChannel(presenceChannel);
+  presenceChannel = null;
+}
   document.getElementById("chatPage").style.display = "none";
   document.getElementById("homePage").style.display = "block";
   document.getElementById("messages").innerHTML = "";
