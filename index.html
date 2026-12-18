@@ -20,7 +20,18 @@ body{
   .chat-header .logo {
   text-align: left;
 }
+.chat-header .logo {
+  font-size: 28px !important;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #38bdf8;
+}
 
+.chat-header .small {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 5px;
+  }
 .chat-header .small {
   text-align: left;
   margin: 4px 0 0;
@@ -52,15 +63,50 @@ button:disabled{opacity:.5}
   margin-bottom: 14px;
   box-shadow: 0 4px 15px rgba(0,0,0,0.18);
 }
-.menu{position:relative}
-.menu-content{
-  display:none;position:absolute;right:0;top:40px;
-  background:#334155;border-radius:10px;
-  width:180px;padding:8px;z-index:5;
+.menu {
+  position: relative;
 }
-.menu-content button{
-  width:100%;margin:3px 0;background:transparent;
-  text-align:left;
+.menu > button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  background: #26364d;
+  border: 1px solid #3b506b;
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.menu > button:hover {
+  background: #334b68;
+  }
+.menu-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 45px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  width: 190px;
+  padding: 8px;
+  z-index: 10;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+}
+
+.menu-content button {
+  width: 100%;
+  margin: 3px 0;
+  padding: 11px;
+  background: transparent;
+  text-align: left;
+  border-radius: 9px;
+  color: white;
+}
+
+.menu-content button:hover {
+  background: #334155;
 }
 #messages {
   height: 55vh;
