@@ -205,8 +205,32 @@ async function loadMessages() {
 
   data.forEach(showMessage);
   box.scrollTop = box.scrollHeight;
-}
 
+  await markRoomMessagesRead(data);
+}
+async function markRoomMessagesRead(messages) {
+  const unreadMessages = messages.filter(
+    msg => msg.sender_name !== myName
+  );
+
+  if (unreadMessages.length === 0) return;
+
+  const reads = unreadMessages.map(msg => ({
+    message_id: msg.id,
+    reader_id: mySessionId
+  }));
+
+  const { error } = await db
+    .from("message_reads")
+    .upsert(reads, {
+      onConflict: "message_id,reader_id",
+      ignoreDuplicates: true
+    });
+
+  if (error) {
+    console.log("Read Status Error:", error.message);
+  }
+    }
 function listenMessages() {
   chatChannel = db.channel("room-" + myRoom + "-" + Date.now())
 
@@ -215,11 +239,12 @@ function listenMessages() {
       schema: "public",
       table: "messages",
       filter: "room_code=eq." + myRoom
-    }, (payload) => {
+    }, async (payload) => {
       showMessage(payload.new);
+      await markRoomMessagesRead([payload.new]);
     })
 
-    .on("postgres_changes", {
+    .on("DELETE", {
       event: "DELETE",
       schema: "public",
       table: "messages"
