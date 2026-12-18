@@ -207,6 +207,7 @@ async function loadMessages() {
   box.scrollTop = box.scrollHeight;
 
   await markRoomMessagesRead(data);
+  await refreshReadReceipts();
 }
 async function markRoomMessagesRead(messages) {
   const unreadMessages = messages.filter(
@@ -216,9 +217,10 @@ async function markRoomMessagesRead(messages) {
   if (unreadMessages.length === 0) return;
 
   const reads = unreadMessages.map(msg => ({
-    message_id: msg.id,
-    reader_id: mySessionId
-  }));
+  message_id: msg.id,
+  room_code: myRoom,
+  reader_id: mySessionId
+}));
 
   const { error } = await db
     .from("message_reads")
@@ -231,6 +233,33 @@ async function markRoomMessagesRead(messages) {
     console.log("Read Status Error:", error.message);
   }
     }
+  async function refreshReadReceipts() {
+  const { data: myMessages, error } = await db
+    .from("messages")
+    .select("id")
+    .eq("room_code", myRoom)
+    .eq("sender_name", myName);
+
+  if (error || !myMessages || myMessages.length === 0) return;
+
+  const ids = myMessages.map(msg => msg.id);
+
+  const { data: reads, error: readError } = await db
+    .from("message_reads")
+    .select("message_id")
+    .in("message_id", ids)
+    .neq("reader_id", mySessionId);
+
+  if (readError || !reads) return;
+
+  reads.forEach(read => {
+    const ticks = document.getElementById("ticks-" + read.message_id);
+
+    if (ticks) {
+      ticks.style.color = "#2196F3";
+    }
+  });
+}
 function listenMessages() {
   chatChannel = db.channel("room-" + myRoom + "-" + Date.now())
 
@@ -251,7 +280,14 @@ function listenMessages() {
     }, (payload) => {
       loadMessages();
     })
-
+.on("postgres_changes", {
+  event: "INSERT",
+  schema: "public",
+  table: "message_reads",
+  filter: "room_code=eq." + myRoom
+}, () => {
+  refreshReadReceipts();
+})
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
         document.getElementById("chatStatus").textContent =
@@ -326,6 +362,7 @@ function addNotice(message) {
 
 function showMessage(msg) {
   const box = document.getElementById("messages");
+
   if (document.getElementById("msg-" + msg.id)) return;
 
   const item = document.createElement("div");
@@ -354,10 +391,19 @@ function showMessage(msg) {
 
   item.appendChild(sender);
   item.appendChild(content);
+
+  if (msg.sender_name === myName) {
+    const ticks = document.createElement("span");
+    ticks.id = "ticks-" + msg.id;
+    ticks.textContent = " ✓✓";
+    ticks.style.color = "#999";
+    ticks.style.fontSize = "13px";
+    item.appendChild(ticks);
+  }
+
   box.appendChild(item);
   box.scrollTop = box.scrollHeight;
-}
-  
+    }
 
 async function sendMessage() {
   const input = document.getElementById("messageInput");
