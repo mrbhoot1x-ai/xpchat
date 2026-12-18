@@ -134,6 +134,8 @@ let myName = "";
 let myRoom = "";
 let chatChannel = null;
 let presenceChannel = null;
+  let mySessionId = crypto.randomUUID();
+let heartbeatTimer = null;
 async function connectRoom() {
   myName = document.getElementById("userName").value.trim();
   myRoom = document.getElementById("roomCode").value.trim();
