@@ -52,9 +52,44 @@ button:disabled{opacity:.5}
   background:#0f172a;border-radius:12px;
   padding:12px;margin:15px 0;
 }
-.message{background:#334155;padding:11px;border-radius:12px;
-  margin-bottom:10px;max-width:85%;overflow-wrap:anywhere}
-.message.mine{background:#075985;margin-left:auto}
+.message {
+  padding: 0;
+  margin-bottom: 12px;
+  max-width: 85%;
+  width: fit-content;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+
+.message.mine {
+  margin-left: auto;
+}
+
+.message-bubble {
+  background: #334155;
+  padding: 11px;
+  border-radius: 12px;
+}
+
+.message.mine .message-bubble {
+  background: #075985;
+}
+
+.message-content-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.message-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.message-ticks {
+  white-space: nowrap;
+  font-size: 13px;
+}
 .sender{font-size:12px;color:#7dd3fc;margin-bottom:5px}
 .notice{text-align:center;color:#94a3b8;font-size:12px;margin:12px}
 .chat-input{display:flex;gap:8px}
@@ -374,7 +409,14 @@ function showMessage(msg) {
   sender.className = "sender";
   sender.textContent = msg.sender_name;
 
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble";
+
+  const row = document.createElement("div");
+  row.className = "message-content-row";
+
   const content = document.createElement("div");
+  content.className = "message-text";
 
   if (msg.content.startsWith("IMAGE:")) {
     const img = document.createElement("img");
@@ -389,21 +431,24 @@ function showMessage(msg) {
     content.textContent = msg.content;
   }
 
-  item.appendChild(sender);
-  item.appendChild(content);
+  row.appendChild(content);
 
   if (msg.sender_name === myName) {
     const ticks = document.createElement("span");
     ticks.id = "ticks-" + msg.id;
-    ticks.textContent = " ✓✓";
+    ticks.className = "message-ticks";
+    ticks.textContent = "✓✓";
     ticks.style.color = "#999";
-    ticks.style.fontSize = "13px";
-    item.appendChild(ticks);
+    row.appendChild(ticks);
   }
+
+  bubble.appendChild(row);
+  item.appendChild(sender);
+  item.appendChild(bubble);
 
   box.appendChild(item);
   box.scrollTop = box.scrollHeight;
-    }
+}
 
 async function sendMessage() {
   const input = document.getElementById("messageInput");
