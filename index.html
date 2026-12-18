@@ -330,16 +330,35 @@ function listenMessages() {
       }
     });
 }
+function updateMemberCount() {
+  const state = presenceChannel.presenceState();
+
+  const members = Object.values(state)
+    .flat()
+    .map(member => member.name)
+    .filter(Boolean);
+
+  const uniqueMembers = new Set(members);
+
+  document.getElementById("roomTitle").textContent =
+    uniqueMembers.size + " Members Online";
+}
+
 function setupPresence() {
   presenceChannel = db.channel("presence-" + myRoom);
 
   presenceChannel
+    .on("presence", { event: "sync" }, () => {
+      updateMemberCount();
+    })
     .on("presence", { event: "join" }, ({ newPresences }) => {
       newPresences.forEach(member => {
         if (member.name !== myName) {
           addNotice(member.name + " joined the room");
         }
       });
+
+      updateMemberCount();
     })
     .on("presence", { event: "leave" }, ({ leftPresences }) => {
       leftPresences.forEach(member => {
@@ -347,12 +366,16 @@ function setupPresence() {
           addNotice(member.name + " left the room");
         }
       });
+
+      updateMemberCount();
     })
     .subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
         await presenceChannel.track({
           name: myName
         });
+
+        updateMemberCount();
       }
     });
 }
