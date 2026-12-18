@@ -15,7 +15,23 @@ body{
   background:#0f172a;color:white;
   min-height:100vh;padding:20px;
 }
-.container{max-width:450px;margin:15px auto}
+.container {
+  max-width: 450px;
+  width: 100%;
+  margin: 15px auto;
+  padding: 15px;
+}
+  @media (max-width: 480px) {
+  .container {
+    width: 100%;
+    padding: 12px;
+    margin: 8px auto;
+  }
+
+  #messages {
+    height: 60vh;
+  }
+  }
 .logo{text-align:center;font-size:42px;font-weight:bold;color:#38bdf8}
   .chat-header .logo {
   text-align: left;
