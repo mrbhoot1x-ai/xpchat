@@ -171,6 +171,7 @@ async function connectRoom() {
   await loadMessages();
   listenMessages();
 setupPresence();
+  startRoomHeartbeat();
   btn.disabled = false;
 }
 
@@ -248,7 +249,32 @@ function setupPresence() {
       }
     });
 }
+async function startRoomHeartbeat() {
+  const { error } = await db.rpc("join_chat_room", {
+    p_room: myRoom,
+    p_session: mySessionId
+  });
 
+  if (error) {
+    alert("Room Error: " + error.message);
+    return;
+  }
+
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+  }
+
+  heartbeatTimer = setInterval(async () => {
+    const { error } = await db.rpc("heartbeat_chat_room", {
+      p_room: myRoom,
+      p_session: mySessionId
+    });
+
+    if (error) {
+      console.log("Heartbeat Error:", error.message);
+    }
+  }, 20000);
+}
 function addNotice(message) {
   const box = document.getElementById("messages");
   const notice = document.createElement("p");
@@ -339,6 +365,15 @@ function showMembers() {
 }
   
 async function leaveRoom() {
+  if (heartbeatTimer) {
+  clearInterval(heartbeatTimer);
+  heartbeatTimer = null;
+}
+
+await db.rpc("leave_chat_room", {
+  p_room: myRoom,
+  p_session: mySessionId
+});
   if(chatChannel) {
     await db.removeChannel(chatChannel);
     chatChannel = null;
